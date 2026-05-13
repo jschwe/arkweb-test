@@ -23,20 +23,42 @@ export default class EntryAbility extends UIAbility {
 
   private applyStartUrl(want: Want): void {
     let url: string = '';
+    let proxyUri: string = '';
+    let ignoreCertErrors: boolean = false;
     if (typeof want.uri === 'string' && want.uri.length > 0) {
       url = want.uri;
-    } else if (want.parameters !== undefined) {
+    }
+    if (want.parameters !== undefined) {
       const params = want.parameters as Record<string, Object>;
-      const candidate = params['--url'];
-      if (typeof candidate === 'string' && candidate.length > 0) {
-        url = candidate;
+      if (url.length === 0) {
+        const candidate = params['--url'];
+        if (typeof candidate === 'string' && candidate.length > 0) {
+          url = candidate;
+        }
+      }
+      // `--proxy-uri=http://host:port` — Index.ets calls
+      // webview.ProxyController.applyProxyOverride before loadUrl. Used by
+      // servoperf's wpr-replay path for the arkweb engine.
+      const proxy = params['--proxy-uri'];
+      if (typeof proxy === 'string' && proxy.length > 0) {
+        proxyUri = proxy;
+      }
+      // `--ignore-certificate-errors` (presence-detected). When set,
+      // `onSslErrorEventReceive` auto-confirms self-signed cert errors,
+      // needed for WPR replay's per-host leaf certs.
+      if (params['--ignore-certificate-errors'] !== undefined) {
+        ignoreCertErrors = true;
       }
     }
     if (url.length === 0) {
       url = DEFAULT_URL;
     }
     AppStorage.setOrCreate<string>('startUrl', url);
-    hilog.info(DOMAIN, 'testTag', 'startUrl=%{public}s', url);
+    AppStorage.setOrCreate<string>('proxyUri', proxyUri);
+    AppStorage.setOrCreate<boolean>('ignoreCertErrors', ignoreCertErrors);
+    hilog.info(DOMAIN, 'testTag',
+      'startUrl=%{public}s proxy=%{public}s ignoreCertErrors=%{public}s',
+      url, proxyUri.length > 0 ? proxyUri : '<none>', `${ignoreCertErrors}`);
   }
 
   onDestroy(): void {
