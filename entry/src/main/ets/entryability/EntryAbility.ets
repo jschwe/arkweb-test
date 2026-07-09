@@ -6,14 +6,37 @@ const DOMAIN = 0x0000;
 const DEFAULT_URL = 'about:blank';
 
 export default class EntryAbility extends UIAbility {
+  // Which page to load at startup, chosen by the `page` launch parameter (see `resolvePage`).
+  // Defaults to the single-webview browser so existing (servoperf) launches are unaffected.
+  private targetPage: string = 'pages/Index';
+
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     try {
       this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
     } catch (err) {
       hilog.error(DOMAIN, 'testTag', 'Failed to set colorMode. Cause: %{public}s', JSON.stringify(err));
     }
+    this.targetPage = this.resolvePage(want);
     this.applyStartUrl(want);
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
+  }
+
+  // `--ps page tabs|split` selects a multi-webview test page; anything else is the browser.
+  // Page switching after launch is done in-app (nav buttons) or by force-stop + relaunch.
+  private resolvePage(want: Want): string {
+    if (want.parameters !== undefined) {
+      const params = want.parameters as Record<string, Object>;
+      const page = params['page'];
+      if (typeof page === 'string') {
+        if (page === 'tabs') {
+          return 'pages/TabsPage';
+        }
+        if (page === 'split') {
+          return 'pages/SplitPage';
+        }
+      }
+    }
+    return 'pages/Index';
   }
 
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
@@ -68,12 +91,12 @@ export default class EntryAbility extends UIAbility {
   onWindowStageCreate(windowStage: window.WindowStage): void {
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onWindowStageCreate');
 
-    windowStage.loadContent('pages/Index', (err) => {
+    windowStage.loadContent(this.targetPage, (err) => {
       if (err.code) {
         hilog.error(DOMAIN, 'testTag', 'Failed to load the content. Cause: %{public}s', JSON.stringify(err));
         return;
       }
-      hilog.info(DOMAIN, 'testTag', 'Succeeded in loading the content.');
+      hilog.info(DOMAIN, 'testTag', 'Succeeded in loading %{public}s', this.targetPage);
     });
   }
 
