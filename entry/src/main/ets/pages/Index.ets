@@ -131,6 +131,29 @@ struct Index {
             } catch (_) { /* ignore */ }
           })
           .width(40)
+        // Runs a script with an observable side effect (turns the page orange) and a return
+        // value, logging the result so the ExecuteJavaScript path can be exercised end to end.
+        Button('JS')
+          .onClick(() => {
+            if (!this.controllerReady) return;
+            try {
+              this.controller.runJavaScript(
+                "document.body.style.background='orange';'JS-RESULT='+(6*7)",
+                (error, result) => {
+                  if (error) {
+                    hilog.error(DOMAIN, 'arkwebtest', 'runJavaScript error: %{public}s',
+                      JSON.stringify(error));
+                    return;
+                  }
+                  hilog.info(DOMAIN, 'arkwebtest', 'runJavaScript result: %{public}s', result);
+                });
+            } catch (err) {
+              const e = err as BusinessError;
+              hilog.error(DOMAIN, 'arkwebtest', 'runJavaScript failed: %{public}d %{public}s',
+                e.code, e.message);
+            }
+          })
+          .width(40)
       }
       .width('100%')
       .padding(8)
