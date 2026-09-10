@@ -54,6 +54,7 @@ export default class EntryAbility extends UIAbility {
     let url: string = '';
     let proxyUri: string = '';
     let ignoreCertErrors: boolean = false;
+    let showChrome: boolean = true;
     if (typeof want.uri === 'string' && want.uri.length > 0) {
       url = want.uri;
     }
@@ -78,6 +79,15 @@ export default class EntryAbility extends UIAbility {
       if (params['--ignore-certificate-errors'] !== undefined) {
         ignoreCertErrors = true;
       }
+      // `--chrome=none` (servoperf's `--psn=` encoding) or `--ps chrome none`
+      // (the pytest suite's form) hides the app's own toolbar so the Web
+      // component fills the window. Measurements want the web content alone:
+      // the toolbar costs ArkUI layout on every frame and, more importantly,
+      // shrinks the viewport, which changes how much the page has to lay out.
+      const chrome = (params['--chrome'] ?? params['chrome']);
+      if (typeof chrome === 'string' && (chrome === 'none' || chrome === 'false' || chrome === '0')) {
+        showChrome = false;
+      }
     }
     if (url.length === 0) {
       url = DEFAULT_URL;
@@ -85,9 +95,10 @@ export default class EntryAbility extends UIAbility {
     AppStorage.setOrCreate<string>('startUrl', url);
     AppStorage.setOrCreate<string>('proxyUri', proxyUri);
     AppStorage.setOrCreate<boolean>('ignoreCertErrors', ignoreCertErrors);
+    AppStorage.setOrCreate<boolean>('showChrome', showChrome);
     hilog.info(DOMAIN, 'testTag',
-      'startUrl=%{public}s proxy=%{public}s ignoreCertErrors=%{public}s',
-      url, proxyUri.length > 0 ? proxyUri : '<none>', `${ignoreCertErrors}`);
+      'startUrl=%{public}s proxy=%{public}s ignoreCertErrors=%{public}s showChrome=%{public}s',
+      url, proxyUri.length > 0 ? proxyUri : '<none>', `${ignoreCertErrors}`, `${showChrome}`);
   }
 
   onDestroy(): void {

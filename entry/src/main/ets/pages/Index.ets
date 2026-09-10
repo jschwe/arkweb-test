@@ -17,6 +17,9 @@ struct Index {
   @StorageLink('startUrl') @Watch('onStartUrlChanged') startUrl: string = 'about:blank';
   @StorageProp('proxyUri') proxyUri: string = '';
   @StorageProp('ignoreCertErrors') ignoreCertErrors: boolean = false;
+  // False under `--chrome=none`: the toolbar and progress bar are dropped and
+  // the Web component takes the whole window.
+  @StorageProp('showChrome') showChrome: boolean = true;
   @State urlBar: string = 'about:blank';
   @State currentUrl: string = 'about:blank';
   @State progress: number = 100;
@@ -89,56 +92,58 @@ struct Index {
 
   build() {
     Column() {
-      Row({ space: 4 }) {
-        Button('<')
-          .onClick(() => {
-            if (!this.controllerReady) return;
-            try {
-              if (this.controller.accessBackward()) {
-                this.controller.backward();
-              }
-            } catch (_) { /* ignore */ }
-          })
-          .width(40)
-        Button('>')
-          .onClick(() => {
-            if (!this.controllerReady) return;
-            try {
-              if (this.controller.accessForward()) {
-                this.controller.forward();
-              }
-            } catch (_) { /* ignore */ }
-          })
-          .width(40)
-        TextInput({ text: this.urlBar })
-          .layoutWeight(1)
-          .onChange((value: string) => {
-            this.urlBar = value;
-          })
-          .onSubmit(() => {
-            this.navigate(this.urlBar);
-          })
-        Button('Go')
-          .onClick(() => {
-            this.navigate(this.urlBar);
-          })
-          .width(50)
-        Button('R')
-          .onClick(() => {
-            if (!this.controllerReady) return;
-            try {
-              this.controller.refresh();
-            } catch (_) { /* ignore */ }
-          })
-          .width(40)
-      }
-      .width('100%')
-      .padding(8)
+      if (this.showChrome) {
+        Row({ space: 4 }) {
+          Button('<')
+            .onClick(() => {
+              if (!this.controllerReady) return;
+              try {
+                if (this.controller.accessBackward()) {
+                  this.controller.backward();
+                }
+              } catch (_) { /* ignore */ }
+            })
+            .width(40)
+          Button('>')
+            .onClick(() => {
+              if (!this.controllerReady) return;
+              try {
+                if (this.controller.accessForward()) {
+                  this.controller.forward();
+                }
+              } catch (_) { /* ignore */ }
+            })
+            .width(40)
+          TextInput({ text: this.urlBar })
+            .layoutWeight(1)
+            .onChange((value: string) => {
+              this.urlBar = value;
+            })
+            .onSubmit(() => {
+              this.navigate(this.urlBar);
+            })
+          Button('Go')
+            .onClick(() => {
+              this.navigate(this.urlBar);
+            })
+            .width(50)
+          Button('R')
+            .onClick(() => {
+              if (!this.controllerReady) return;
+              try {
+                this.controller.refresh();
+              } catch (_) { /* ignore */ }
+            })
+            .width(40)
+        }
+        .width('100%')
+        .padding(8)
 
-      if (this.progress < 100) {
-        Progress({ value: this.progress, total: 100 })
-          .width('100%')
-          .height(2)
+        if (this.progress < 100) {
+          Progress({ value: this.progress, total: 100 })
+            .width('100%')
+            .height(2)
+        }
       }
 
       Web({ src: this.currentUrl, controller: this.controller })
